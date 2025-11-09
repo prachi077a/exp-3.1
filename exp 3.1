@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Login</title>
+</head>
+<body>
+    <h2>Login Page</h2>
+    <form action="LoginServlet" method="post">
+        Username: <input type="text" name="username" required><br><br>
+        Password: <input type="password" name="password" required><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+import java.io.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+        
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+        
+        // Hardcoded validation for demo
+        if ("admin".equals(username) && "1234".equals(password)) {
+            out.println("<h2>Welcome, " + username + "!</h2>");
+        } else {
+            out.println("<h3 style='color:red;'>Invalid username or password!</h3>");
+            out.println("<a href='login.html'>Try Again</a>");
+        }
+    }
+}
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="5.0">
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>LoginServlet</servlet-class>
+    </servlet>
+
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/LoginServlet</url-pattern>
+    </servlet-mapping>
+</web-app>
+CREATE DATABASE company;
+USE company;
+
+CREATE TABLE Employee (
+    EmpID INT PRIMARY KEY,
+    Name VARCHAR(50),
+    Salary DECIMAL(10,2)
+);
+
+INSERT INTO Employee VALUES
+(101, 'Alice', 50000),
+(102, 'Bob', 60000),
+(103, 'Charlie', 55000);
+<!DOCTYPE html>
+<html>
+<head><title>Employee Search</title></head>
+<body>
+    <h2>Search Employee by ID</h2>
+    <form action="EmployeeServlet" method="get">
+        Enter Employee ID: <input type="text" name="empId">
+        <input type="submit" value="Search">
+    </form>
+    <hr>
+    <a href="EmployeeServlet">View All Employees</a>
+</body>
+</html>
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class EmployeeServlet extends HttpServlet {
+    private static final String URL = "jdbc:mysql://localhost:3306/company";
+    private static final String USER = "root";
+    private static final String PASS = "yourpassword";
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String empId = request.getParameter("empId");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(URL, USER, PASS);
+
+            String query;
+            if (empId != null && !empId.isEmpty()) {
+                query = "SELECT * FROM Employee WHERE EmpID = ?";
+            } else {
+                query = "SELECT * FROM Employee";
+            }
+
+            PreparedStatement ps = con.prepareStatement(query);
+            if (empId != null && !empId.isEmpty()) {
+                ps.setInt(1, Integer.parseInt(empId));
+            }
+
+            ResultSet rs = ps.executeQuery();
+
+            out.println("<html><body>");
+            out.println("<h2>Employee Records</h2>");
+            out.println("<table border='1' cellpadding='10'>");
+            out.println("<tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+
+            boolean found = false;
+            while (rs.next()) {
+                found = true;
+                out.println("<tr>");
+                out.println("<td>" + rs.getInt("EmpID") + "</td>");
+                out.println("<td>" + rs.getString("Name") + "</td>");
+                out.println("<td>" + rs.getDouble("Salary") + "</td>");
+                out.println("</tr>");
+            }
+            out.println("</table>");
+
+            if (!found)
+                out.println("<p>No employee found with ID: " + empId + "</p>");
+
+            out.println("<br><a href='employeeSearch.html'>Back to Search</a>");
+            out.println("</body></html>");
+
+            con.close();
+        } catch (Exception e) {
+            e.printStackTrace(out);
+        }
+    }
+}
